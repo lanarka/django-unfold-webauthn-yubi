@@ -1,6 +1,5 @@
 # django-unfold-webauthn-yubi
 
-[![CI](https://github.com/lanarka/django-unfold-webauthn-yubi/actions/workflows/ci.yml/badge.svg)](https://github.com/lanarka/django-unfold-webauthn-yubi/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12.13-blue)
 ![Django](https://img.shields.io/badge/django-5.2%20LTS-0c4b33)
 ![django-unfold](https://img.shields.io/badge/django--unfold-0.110.1-6366f1)
