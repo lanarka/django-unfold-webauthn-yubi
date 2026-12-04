@@ -1,0 +1,67 @@
+{% extends "unfold/layouts/unauthenticated.html" %}
+
+{% load static unfold %}
+
+{% block extrahead %}
+    <script src="{% static 'twofa/webauthn.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+    {% include "unfold/helpers/unauthenticated_title.html" with title="Touch your security key" subtitle="Two-step verification" %}
+
+    {% include "unfold/helpers/messages.html" %}
+
+    <div class="flex flex-col gap-6 items-center text-center">
+        <div class="border border-primary-700 bg-primary-600 flex items-center justify-center p-4 rounded-default text-white dark:border-primary-500">
+            <span class="material-symbols-outlined">key</span>
+        </div>
+
+        <p class="leading-relaxed mb-0">
+            Signed in as <strong class="text-important">{{ pending_user.get_username }}</strong>.
+            Insert your YubiKey and touch its gold contact to continue.
+        </p>
+
+        <p id="status" class="mb-0 text-subtle">Waiting for your security key…</p>
+
+        <div id="error" class="errornote px-3 py-2.5 rounded-default bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400" hidden></div>
+
+        {% url 'login' as login_url %}
+        <form id="verify-form" class="flex flex-col gap-3 w-full">
+            {% csrf_token %}
+            {% component "unfold/components/button.html" with type="submit" variant="primary" class="w-full" %}
+                Try again
+            {% endcomponent %}
+            {% component "unfold/components/button.html" with href=login_url variant="secondary" class="w-full" %}
+                Back to sign in
+            {% endcomponent %}
+        </form>
+    </div>
+
+    <script>
+        (() => {
+            const urls = { options: "{% url 'auth_options' %}", verify: "{% url 'auth_verify' %}" };
+            const status = document.getElementById("status");
+            const error = document.getElementById("error");
+
+            async function run() {
+                error.hidden = true;
+                status.textContent = "Waiting for your security key…";
+                try {
+                    const result = await WA.authenticate(urls);
+                    status.textContent = "Verified. Signing you in…";
+                    window.location = result.redirect;
+                } catch (e) {
+                    status.textContent = "";
+                    error.textContent = e.message;
+                    error.hidden = false;
+                }
+            }
+
+            document.getElementById("verify-form").addEventListener("submit", (event) => {
+                event.preventDefault();
+                run();
+            });
+            run();
+        })();
+    </script>
+{% endblock %}

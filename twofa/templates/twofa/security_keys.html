@@ -1,0 +1,88 @@
+{% extends "twofa/layouts/page.html" %}
+
+{% load unfold %}
+
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <div>
+            {% component "unfold/components/title.html" %}Security keys{% endcomponent %}
+            {% component "unfold/components/text.html" with class="mt-1 text-subtle" %}
+                Signed in as {{ user.get_username }}. Registered keys are required after your password every time you sign in.
+            {% endcomponent %}
+        </div>
+
+        {% component "unfold/components/card.html" with title="Registered keys" description="Hardware keys that can unlock your account" title_icon="key" %}
+            {% if keys %}
+                <div class="flex flex-col -my-2">
+                    {% for key in keys %}
+                        <div class="flex items-center gap-4 py-4 {% if not forloop.last %}border-b border-base-200 dark:border-base-800{% endif %}">
+                            <div class="flex flex-col">
+                                <span class="font-semibold text-important">{{ key.name }}</span>
+                                <span class="text-subtle">
+                                    Added {{ key.created_at|date:"M j, Y H:i" }}
+                                    {% if key.last_used_at %}· last used {{ key.last_used_at|date:"M j, Y H:i" }}{% else %}· never used{% endif %}
+                                </span>
+                            </div>
+
+                            <form method="post" action="{% url 'delete_key' key.pk %}" class="ml-auto"
+                                  onsubmit="return confirm('Remove the key “{{ key.name|escapejs }}”?')">
+                                {% csrf_token %}
+                                {% component "unfold/components/button.html" with submit=1 variant="danger" size="sm" icon="delete" %}
+                                    Remove
+                                {% endcomponent %}
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% if keys|length == 1 %}
+                    <div class="mt-6">
+                        {% include "unfold/helpers/messages/info.html" with message="Tip: register a second key and keep it somewhere safe, so losing one key does not lock you out." %}
+                    </div>
+                {% endif %}
+            {% else %}
+                {% component "unfold/components/text.html" with class="text-subtle" %}
+                    No security key registered yet. Add your YubiKey below to enable two-factor authentication.
+                {% endcomponent %}
+            {% endif %}
+        {% endcomponent %}
+
+        {% component "unfold/components/card.html" with title="Add a security key" description="Insert the key, then touch it when your browser asks" title_icon="add_moderator" %}
+            <div id="register-box">
+                {% csrf_token %}
+                {% include "unfold/helpers/field.html" with field=form.name %}
+
+                <div id="error" class="errornote mb-4 px-3 py-2.5 rounded-default bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400" hidden></div>
+
+                <div class="flex items-center gap-4">
+                    {% component "unfold/components/button.html" with type="button" variant="primary" icon="key" %}
+                        Register key
+                    {% endcomponent %}
+                    <span id="status" class="text-subtle"></span>
+                </div>
+            </div>
+        {% endcomponent %}
+    </div>
+
+    <script>
+        (() => {
+            const urls = { options: "{% url 'register_options' %}", verify: "{% url 'register_verify' %}" };
+            const box = document.getElementById("register-box");
+            const status = document.getElementById("status");
+            const error = document.getElementById("error");
+
+            box.querySelector("button").addEventListener("click", async () => {
+                error.hidden = true;
+                status.textContent = "Insert your key and touch it…";
+                try {
+                    await WA.registerKey(urls, document.getElementById("id_name").value);
+                    window.location.reload();
+                } catch (e) {
+                    status.textContent = "";
+                    error.textContent = e.message;
+                    error.hidden = false;
+                }
+            });
+        })();
+    </script>
+{% endblock %}
